@@ -338,3 +338,41 @@ describe("gift card brand is the shop (2026-10-26)", () => {
     expect(out.filter((n) => n.startsWith("Nintendo"))).toHaveLength(1);
   });
 });
+
+describe("sympathy-only items stay out of other occasions (2026-11-17)", () => {
+  const grief = g({ name: "It's OK That You're Not OK", tags: ["books & reading"], occasions: ["just because", "sympathy"] });
+  const basket = g({ name: "Dried Fruit Basket", tags: ["books & reading"], occasions: ["thank you", "birthday", "sympathy"] });
+  const mug = g({ name: "Coffee Mug", tags: ["books & reading"] });
+  it("a grief book never shows for thank you", () => {
+    const out = names(getRecommendations({ ...base, occasion: "thank you", interests: ["books & reading"] }, [grief, basket, mug], { seed: 1, limit: 3 }));
+    expect(out).not.toContain("It's OK That You're Not OK");
+    expect(out).toContain("Dried Fruit Basket");
+  });
+  it("still shows for a sympathy quiz", () => {
+    const out = names(getRecommendations({ ...base, occasion: "sympathy" }, [grief, mug], { seed: 1, limit: 2 }));
+    expect(out).toContain("It's OK That You're Not OK");
+  });
+});
+
+describe("pet supplies never go to a young child (2026-11-17)", () => {
+  const treats = g({ name: "Peanut Butter Dog Treats", tags: ["pets"] });
+  const idTag = g({ name: "Engraved Dog Tag, Personalized", tags: ["pets"] });
+  const plush = g({ name: "Puppy Plush Toy", tags: ["pets"] });
+  it("a toddler who loves animals gets the plush, not dog treats or a pet ID tag", () => {
+    const out = names(getRecommendations({ ...base, occasion: "just because", ageGroup: "under12", interests: ["pets"] }, [treats, idTag, plush], { seed: 1, limit: 3 }));
+    expect(out).toEqual(["Puppy Plush Toy"]);
+  });
+  it("an adult pet lover still gets dog treats", () => {
+    const out = names(getRecommendations({ ...base, occasion: "just because", ageGroup: "30s-40s", interests: ["pets"] }, [treats, plush], { seed: 1, limit: 2 }));
+    expect(out).toContain("Peanut Butter Dog Treats");
+  });
+});
+
+describe("young child + 'dog' in free text still gets no pet supplies", () => {
+  it("free text can't re-enable pet supplies for a toddler", () => {
+    const treats = g({ name: "Peanut Butter Dog Treats" });
+    const plush = g({ name: "Puppy Plush Toy", tags: ["pets"] });
+    const out = names(getRecommendations({ ...base, occasion: "just because", ageGroup: "under12", freeText: "she loves her dog" }, [treats, plush], { seed: 1, limit: 2 }));
+    expect(out).not.toContain("Peanut Butter Dog Treats");
+  });
+});

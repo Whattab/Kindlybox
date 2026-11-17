@@ -1,5 +1,10 @@
 {
-  "crons": [
-    { "path": "/api/cron/affiliate-sync", "schedule": "0 6 * * *" }
-  ]
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "schedules": {
+    "affiliate-sync": {
+      "schedule": "0 6 * * *",
+      "path": "/api/cron/affiliate-sync",
+      "requestMethod": "GET"
+    }
+  }
 }

@@ -44,6 +44,16 @@ const SCENARIOS: Scenario[] = [
   { name: "owner-fit-partner", answers: toQuizAnswers(v2({ relationship: "partner", gender: "her", lifeStage: "30s-40s", recipientName: "Julia", occasion: "just because", saturday: ["active"], level: "enthusiast", feel: "experience", budget: "100-200", freeText: "She loves to be healthy and fit" })) },
   { name: "owner-sympathy", answers: toQuizAnswers(v2({ relationship: "friend", lifeStage: "50s-60s", recipientName: "Don", occasion: "sympathy", feel: "sentimental", budget: "50-100", freeText: "Sympathy for him. His mother died " })) },
   { name: "owner-toddler-pets", answers: toQuizAnswers(v2({ relationship: "child", gender: "her", lifeStage: "toddler", recipientName: "Mona", occasion: "just because", saturday: ["pets"], feel: "practical", budget: "50-100", avoids: ["no alcohol"], freeText: "Lovely kids who loves animals " })) },
+  // Christmas season + newly stocked occasions (site test 2026-11-17)
+  { name: "xmas-dad-griller", answers: toQuizAnswers(v2({ relationship: "dad", lifeStage: "50s-60s", occasion: "holidays", saturday: ["hosting", "outdoors"], feel: "practical", budget: "50-100" })) },
+  { name: "xmas-mom-reader", answers: toQuizAnswers(v2({ relationship: "mom", lifeStage: "50s-60s", occasion: "holidays", saturday: ["reading", "relaxing"], feel: "treat", budget: "25-50" })) },
+  { name: "xmas-teen-girl", answers: toQuizAnswers(v2({ relationship: "child", gender: "her", lifeStage: "teen", occasion: "holidays", saturday: ["making"], feel: "fun", budget: "25-50" })) },
+  { name: "xmas-kid-boy", answers: toQuizAnswers(v2({ relationship: "child", gender: "him", lifeStage: "kid", occasion: "holidays", saturday: ["gadgets"], feel: "fun", budget: "25-50" })) },
+  { name: "xmas-coworker-under25", answers: toQuizAnswers(v2({ relationship: "coworker", occasion: "holidays", saturday: ["kitchen"], feel: "surprise", budget: "under-25" })) },
+  { name: "xmas-partner-him", answers: toQuizAnswers(v2({ relationship: "partner", gender: "him", lifeStage: "30s-40s", occasion: "holidays", saturday: ["traveling"], feel: "experience", budget: "100-200" })) },
+  { name: "xmas-grandma", answers: toQuizAnswers(v2({ relationship: "grandparent", gender: "her", lifeStage: "70+", occasion: "holidays", saturday: ["kitchen"], feel: "sentimental", budget: "25-50" })) },
+  { name: "get-well-friend", answers: toQuizAnswers(v2({ relationship: "friend", gender: "her", lifeStage: "30s-40s", occasion: "get well soon", feel: "treat", budget: "50-100" })) },
+  { name: "congrats-sibling", answers: toQuizAnswers(v2({ relationship: "sibling", gender: "him", lifeStage: "20s", occasion: "congratulations", feel: "surprise", budget: "50-100" })) },
 ];
 
 function v2(o: Partial<V2State>): V2State {
