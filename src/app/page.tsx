@@ -166,7 +166,7 @@ export default async function Home({
               { label: "Birthdays", img: "https://images.unsplash.com/photo-1530103862676-de8c9debad1d?w=600&auto=format&fit=crop&q=80", icon: Cake },
               { label: "For Him", img: "https://images.unsplash.com/photo-1594223274512-ad4803739b7c?w=600&auto=format&fit=crop&q=80", icon: Briefcase },
               { label: "Housewarming", img: "https://images.unsplash.com/photo-1513694203232-719a280e022f?w=600&auto=format&fit=crop&q=80", icon: HomeIcon },
-              { label: "Tech Lovers", img: "https://images.unsplash.com/photo-1525648199074-bee30ba3d02b?w=600&auto=format&fit=crop&q=80", icon: GraduationCap },
+              { label: "Tech Lovers", img: "https://images.unsplash.com/photo-1498049794561-7780e7231661?w=600&auto=format&fit=crop&q=80", icon: GraduationCap },
               { label: "Kids & Babies", img: "https://images.unsplash.com/photo-1515488042361-ee00e0ddd4e4?w=600&auto=format&fit=crop&q=80", icon: Baby },
               { label: "Anniversaries", img: "https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=600&auto=format&fit=crop&q=80", icon: Sparkles },
             ].map((cat, i) => (
