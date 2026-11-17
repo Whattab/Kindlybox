@@ -190,6 +190,8 @@ const SPECIFIC_OCCASIONS = new Set([
   "baby shower", "wedding", "graduation", "promotion/retirement",
   // Added 2026-10-27: the occasion defines the gift, so occasion-tagged items lead.
   "new baby", "get well soon", "engagement", "bridal shower", "hostess gift", "farewell", "bachelor/bachelorette party",
+  // 2026-11-17: congratulations, once its catalogue reached the quiz's 5-gift bar.
+  "congratulations",
 ]);
 /** Event occasions where the occasion itself defines the gift (a gift can be added without an interest). */
 export function isSpecificOccasion(occasion: string): boolean {
@@ -546,8 +548,16 @@ export function getRecommendations(
   });
 
   // Stage A: pet supplies only when the shopper picked pets (or mentioned them).
-  const wantsPets = interests.some((i) => PET_INTERESTS.includes(normKey(i))) || /\b(pet|pets|dog|dogs|cat|cats|puppy|kitten)\b/.test(freeText);
+  // Never for a young child: a toddler "who loves animals" wants animal toys and
+  // books, not dog treats (owner's live test, 2026-10-12). The catalogue's
+  // pets-tagged items are mostly pet-store goods (ID tags, treats), so for a young
+  // child a pets-tagged item stays only if its title says it's a toy/kids' item.
+  const youngChild = answers.ageGroup === "under12";
+  const KID_ANIMAL_WORDS = ["toy", "plush", "stuffed", "stuffed animal", "puzzle", "kids", "kid", "children", "toddler", "baby", "coloring", "figure", "playset"];
+  const wantsPets = !youngChild && (interests.some((i) => PET_INTERESTS.includes(normKey(i))) || /\b(pet|pets|dog|dogs|cat|cats|puppy|kitten)\b/.test(freeText));
   const petSafe = wantsPets ? relationshipSafe : relationshipSafe.filter((gift) => {
+    if (youngChild && (gift.tags || []).some((t) => PET_INTERESTS.includes(normKey(t)))
+      && !KID_ANIMAL_WORDS.some((w) => containsWord((gift.name || "").toLowerCase(), w))) return false;
     const hay = [gift.name, gift.description].filter(Boolean).join(" ").toLowerCase();
     return !PET_SUPPLY_WORDS.some((w) => containsWord(hay, w));
   });
