@@ -15,6 +15,7 @@
 
 import zlib from "zlib";
 import { Readable } from "stream";
+import { StringDecoder } from "string_decoder";
 
 const LIST_BASE = "https://productdata.awin.com/datafeed/list/apikey";
 const DL_BASE = "https://productdata.awin.com/datafeed/download/apikey";
@@ -144,16 +145,19 @@ export async function downloadFeedCapped(feedId: string, maxRows: number): Promi
   if (!res.body) return downloadFeed(feedId);
 
   const stream = Readable.fromWeb(res.body as any).pipe(zlib.createGunzip());
+  // StringDecoder keeps a multi-byte character split across two chunks intact.
+  const decoder = new StringDecoder("utf8");
   let text = "";
   let newlines = 0; // rough row counter; overcount (from quoted newlines) only stops us later
   try {
     for await (const chunk of stream as AsyncIterable<Buffer>) {
-      text += chunk.toString("utf8");
+      text += decoder.write(chunk);
       for (let i = 0; i < chunk.length; i++) if (chunk[i] === 10) newlines++;
       if (newlines > maxRows + 5) break;
     }
   } finally {
     stream.destroy();
   }
+  text += decoder.end();
   return toObjects(parseCsv(text)).slice(0, maxRows);
 }
