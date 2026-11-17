@@ -2,16 +2,21 @@
 // unified `products` table. Designed to run on a schedule (nightly cron).
 //
 // Guards for a small database + serverless limits:
-//   MAX_FEED_SIZE  — skip feeds bigger than this (defers Printerval's 542K)
+//   SITE_REGION    — only feeds for the site's market (US) are synced
 //   MAX_PER_FEED   — cap products taken from any one feed
+//   Every feed is STREAMED with a row cap (never loaded whole into memory).
 
 import { createServiceClient } from "@/utils/supabase/admin";
-import { listFeeds, downloadFeed, downloadFeedCapped } from "./awin";
+import { listFeeds, downloadFeedCapped } from "./awin";
 import { normalizeAwin } from "./normalize";
 import { upsertProducts } from "./upsert-products";
 import type { NormalizedProduct } from "./types";
 
-const MAX_FEED_SIZE = 60_000;
+// The site sells to US shoppers. A non-US advertiser joined in Awin (House-of-
+// Sneakers DE, 9 feeds x ~36K rows in 5 languages, Nov 2026) made the sync run
+// out of memory every night from 2026-11-08 — a memory kill logs nothing, so it
+// stalled silently. Non-US feeds are now skipped and listed in feeds_skipped.
+const SITE_REGION = "US";
 const MAX_PER_FEED = 2_500;
 
 // Deliberate, human-reviewed exclusions — merchants confirmed to have
@@ -59,13 +64,15 @@ export async function syncAwin(): Promise<SyncSummary> {
       skipped.push({ advertiser: feed.advertiserName, reason: "blocklisted (persistently broken images)", size: feed.noOfProducts });
       continue;
     }
+    if (feed.region && feed.region.toUpperCase() !== SITE_REGION) {
+      skipped.push({ advertiser: feed.advertiserName, reason: `not a ${SITE_REGION} feed (region ${feed.region}, ${feed.language || "?"})`, size: feed.noOfProducts });
+      continue;
+    }
     try {
-      // Huge feeds (e.g. Printerval's 542K) stream in as a capped slice; normal
-      // feeds download in full. We over-pull raw rows so we still clear
+      // Every feed streams in as a capped slice, whatever size Awin reports, so
+      // memory stays bounded. We over-pull raw rows so we still clear
       // MAX_PER_FEED viable products after the gift-viability filter.
-      const rows = feed.noOfProducts > MAX_FEED_SIZE
-        ? await downloadFeedCapped(feed.feedId, MAX_PER_FEED * 5)
-        : await downloadFeed(feed.feedId);
+      const rows = await downloadFeedCapped(feed.feedId, MAX_PER_FEED * 5);
       let kept = 0;
       for (const row of rows) {
         if (kept >= MAX_PER_FEED) break;
