@@ -287,7 +287,15 @@ const AVOID_SIGNALS: Record<string, { tags: string[]; words: string[] }> = {
 };
 
 // Never a fit for the quiz's celebratory occasions — excluded outright.
-const NEGATIVE_WORDS = ["sympathy", "funeral", "memorial", "condolence", "bereavement", "in loving memory"];
+const NEGATIVE_WORDS = ["sympathy", "funeral", "memorial", "condolence", "bereavement", "in loving memory", "grief", "remembrance"];
+
+/** Tagged sympathy with no other real occasion ("just because" doesn't count) —
+ *  e.g. a grief book tagged [just because, sympathy]. Multi-occasion items
+ *  (a fruit basket also tagged birthday/thank you) are fine elsewhere. */
+export const isSympathyOnly = (occasions: string[] | null | undefined): boolean => {
+  const occ = (occasions || []).map((o) => o.toLowerCase().trim());
+  return occ.includes("sympathy") && occ.every((o) => o === "sympathy" || o === "just because");
+};
 
 // A product tied to a SPECIFIC milestone age (e.g. Printerval's endless "57th
 // Birthday" shirts) should only show to the matching decade.
@@ -476,6 +484,7 @@ export function getRecommendations(
   // we keep them (the fun/quirky exclusion below handles that occasion's rule).
   const isSympathy = (answers.occasion || "").toLowerCase().trim() === "sympathy";
   const occasionSafe = isSympathy ? genderedGifts : genderedGifts.filter(gift => {
+    if (isSympathyOnly(gift.occasions)) return false;
     const hay = [gift.name, gift.description].filter(Boolean).join(" ").toLowerCase();
     return !NEGATIVE_WORDS.some(w => containsWord(hay, w));
   });

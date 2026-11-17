@@ -338,3 +338,18 @@ describe("gift card brand is the shop (2026-10-26)", () => {
     expect(out.filter((n) => n.startsWith("Nintendo"))).toHaveLength(1);
   });
 });
+
+describe("sympathy-only items stay out of other occasions (2026-11-17)", () => {
+  const grief = g({ name: "It's OK That You're Not OK", tags: ["books & reading"], occasions: ["just because", "sympathy"] });
+  const basket = g({ name: "Dried Fruit Basket", tags: ["books & reading"], occasions: ["thank you", "birthday", "sympathy"] });
+  const mug = g({ name: "Coffee Mug", tags: ["books & reading"] });
+  it("a grief book never shows for thank you", () => {
+    const out = names(getRecommendations({ ...base, occasion: "thank you", interests: ["books & reading"] }, [grief, basket, mug], { seed: 1, limit: 3 }));
+    expect(out).not.toContain("It's OK That You're Not OK");
+    expect(out).toContain("Dried Fruit Basket");
+  });
+  it("still shows for a sympathy quiz", () => {
+    const out = names(getRecommendations({ ...base, occasion: "sympathy" }, [grief, mug], { seed: 1, limit: 2 }));
+    expect(out).toContain("It's OK That You're Not OK");
+  });
+});
