@@ -197,6 +197,26 @@ const SPECIFIC_OCCASIONS = new Set([
 export function isSpecificOccasion(occasion: string): boolean {
   return SPECIFIC_OCCASIONS.has((occasion || "").toLowerCase().trim());
 }
+// Birthday is open-ended: almost anything makes a birthday gift (owner,
+// 2026-11-18). Tagging was uneven — a garden weeder lacked "birthday" while a
+// neck fan had it, so the fan outranked better matches for a gardener. For a
+// birthday quiz, every gift counts as fitting unless it's tied to another
+// event (only event occasions, or an event word in its name).
+const EVENT_ONLY_OCCASIONS = new Set([
+  "baby shower", "new baby", "wedding", "bridal shower", "engagement", "sympathy", "holidays",
+  "valentine's day", "get well soon", "graduation", "bachelor/bachelorette party", "hostess gift",
+  "farewell", "congratulations", "galentine's day",
+].map(normKey));
+const EVENT_NAME_WORDS = /\b(christmas|xmas|valentine'?s?|baby shower|newborn|wedding|bridal|bride|groom|get well|sympathy|condolence|graduat\w*|class of|retirement|hanukkah|easter|halloween|thanksgiving)\b/i;
+export function fitsBirthday(gift: { name?: string; occasions?: string[] | null }): boolean {
+  if (listIncludes(gift.occasions, "birthday")) return true;
+  if (EVENT_NAME_WORDS.test(gift.name || "")) return false;
+  const occ = (gift.occasions || []).map(normKey).filter(Boolean);
+  // A baby item stays a baby item even if also tagged mother's day (a milk warmer).
+  if (occ.includes("baby shower") || occ.includes("new baby")) return false;
+  return occ.length === 0 || occ.some((o) => !EVENT_ONLY_OCCASIONS.has(o));
+}
+
 export function occasionWeight(occasion: string): number {
   return SPECIFIC_OCCASIONS.has((occasion || "").toLowerCase().trim()) ? W.occasionSpecific : W.occasion;
 }
@@ -619,7 +639,9 @@ export function getRecommendations(
       reasons.push(`suits ${answers.recipient}`);
     }
 
-    const occasionMatch = listIncludes(gift.occasions, answers.occasion);
+    const occasionMatch = normKey(answers.occasion) === "birthday"
+      ? fitsBirthday(gift)
+      : listIncludes(gift.occasions, answers.occasion);
     if (occasionMatch) {
       score += occW;
       reasons.push(`fits ${answers.occasion}`);

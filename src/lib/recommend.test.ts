@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { cheaperBudget, getRecommendations, isGiftCard, isNoShipGift, shopOf, styleOf, variantKey, type Gift, type QuizAnswers } from "./recommend";
+import { cheaperBudget, fitsBirthday, getRecommendations, isGiftCard, isNoShipGift, shopOf, styleOf, variantKey, type Gift, type QuizAnswers } from "./recommend";
 
 let seq = 0;
 const g = (o: Partial<Gift>): Gift => ({
@@ -374,5 +374,25 @@ describe("young child + 'dog' in free text still gets no pet supplies", () => {
     const plush = g({ name: "Puppy Plush Toy", tags: ["pets"] });
     const out = names(getRecommendations({ ...base, occasion: "just because", ageGroup: "under12", freeText: "she loves her dog" }, [treats, plush], { seed: 1, limit: 2 }));
     expect(out).not.toContain("Peanut Butter Dog Treats");
+  });
+});
+
+describe("birthday fits almost any gift", () => {
+  it("counts untagged and everyday-occasion gifts as birthday gifts", () => {
+    expect(fitsBirthday({ name: "Garden Weeder", occasions: ["house warming", "father's day"] })).toBe(true);
+    expect(fitsBirthday({ name: "Garden Weeder", occasions: [] })).toBe(true);
+    expect(fitsBirthday({ name: "Mug", occasions: ["birthday"] })).toBe(true);
+  });
+  it("does not count event-only gifts", () => {
+    expect(fitsBirthday({ name: "Diaper Bag", occasions: ["baby shower", "new baby"] })).toBe(false);
+    expect(fitsBirthday({ name: "Ornament", occasions: ["holidays", "valentine's day"] })).toBe(false);
+    expect(fitsBirthday({ name: "Christmas Cactus", occasions: [] })).toBe(false);
+    expect(fitsBirthday({ name: "Portable Milk Warmer", occasions: ["new baby", "baby shower", "mother's day"] })).toBe(false);
+  });
+  it("a gardener gets the garden tool over a birthday-tagged gadget", () => {
+    const weeder = g({ name: "Garden Weeder", tags: ["gardening", "garden tools"], occasions: ["house warming", "father's day"] });
+    const fan = g({ name: "Neck Fan", tags: ["gardening", "outdoor/ adventure"], occasions: ["birthday"] });
+    const recs = getRecommendations({ ...base, interests: ["gardening", "garden tools"] }, [fan, weeder], { seed: 1, limit: 2 });
+    expect(recs[0].gift.name).toBe("Garden Weeder");
   });
 });
