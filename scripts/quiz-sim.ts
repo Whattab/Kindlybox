@@ -53,8 +53,14 @@ const SCENARIOS: Scenario[] = [
   { name: "xmas-partner-him", answers: toQuizAnswers(v2({ relationship: "partner", gender: "him", lifeStage: "30s-40s", occasion: "holidays", saturday: ["traveling"], feel: "experience", budget: "100-200" })) },
   { name: "xmas-grandma", answers: toQuizAnswers(v2({ relationship: "grandparent", gender: "her", lifeStage: "70+", occasion: "holidays", saturday: ["kitchen"], feel: "sentimental", budget: "25-50" })) },
   { name: "get-well-friend", answers: toQuizAnswers(v2({ relationship: "friend", gender: "her", lifeStage: "30s-40s", occasion: "get well soon", feel: "treat", budget: "50-100" })) },
+  // Owner live test (2026-11-18): gardening partner; interpreted free-text tags blended in like the live site.
+  { name: "owner-mark-gardener", answers: withInterpreted(toQuizAnswers(v2({ relationship: "partner", gender: "him", lifeStage: "30s-40s", recipientName: "Mark", occasion: "birthday", saturday: ["outdoors"], level: "enthusiast", feel: "practical", budget: "no-limit", freeText: "Mark like to have new tools that make his gardening much easier" })), ["gardening", "garden tools"]) },
   { name: "congrats-sibling", answers: toQuizAnswers(v2({ relationship: "sibling", gender: "him", lifeStage: "20s", occasion: "congratulations", feel: "surprise", budget: "50-100" })) },
 ];
+
+function withInterpreted(a: QuizAnswers, interests: string[]): QuizAnswers {
+  return { ...a, interests: Array.from(new Set([...(a.interests || []), ...interests])) };
+}
 
 function v2(o: Partial<V2State>): V2State {
   return { ...EMPTY_STATE, ...o };
