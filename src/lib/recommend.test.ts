@@ -396,3 +396,12 @@ describe("birthday fits almost any gift", () => {
     expect(recs[0].gift.name).toBe("Garden Weeder");
   });
 });
+
+describe("milestone occasions also match plain congratulations gifts", () => {
+  it("a new-job quiz finds a congratulations-tagged gift", () => {
+    const congrats = g({ name: "Proud Of You Keepsake", occasions: ["congratulations"] });
+    const other = g({ name: "Beach Towel", occasions: ["just because"] });
+    const recs = getRecommendations({ ...base, occasion: "new job" }, [other, congrats], { seed: 1, limit: 2 });
+    expect(recs[0].gift.name).toBe("Proud Of You Keepsake");
+  });
+});

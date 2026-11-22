@@ -403,3 +403,9 @@ The quiz submit awaits 3 Gemini calls and an email send before responding. Both 
 - **Site test:** all public + sitemap pages 200; recent results pages render with working images. Fixed: dead "Tech Lovers" homepage photo; deactivated the July test gift "Stanley Quencher" (example.com image, amazon.com/dp/EXAMPLE link).
 - **Open (owner):** nightly affiliate sync has logged nothing since 2026-11-07 (endpoint healthy, returns 401 without the secret — check Vercel → Cron Jobs / logs); LOOMY Home (807 products, ~80% images broken) and Bond Touch (30, all broken) show "no image" in the quiz; only 1 quiz session since Nov 1.
 - **Note:** run tests from PowerShell (`npm test`) — from Git Bash vitest sees the drive as `c:` and every suite fails with "reading 'config'". 172 tests; build passes.
+
+## Congratulations & achievements (2026-11-22)
+- New always-on quiz button **Congratulations & achievements** (replaces the gated "Congratulations / new job" button; no other occasion removed). It asks **What are they celebrating?**: Graduation, New job, Promotion, Engagement, Wedding, New home, New baby, Another achievement.
+- New catalogue occasions `new job`, `promotion`, `achievement` (gift-vocab, seed-tags, AI tagger hints). New home → `house warming`; wedding/new baby/graduation/engagement use their existing tags.
+- Matching: a new-job / promotion / achievement quiz also finds gifts tagged plain `congratulations` (`occasionMatches` in gift-vocab). Gating counts each milestone's OWN tag only, so New job / Promotion / Engagement / Another achievement stay hidden until they have 5+ gifts of their own.
+- Live data needs `npx tsx scripts/seed-tags.ts --prod` (dev already seeded) so the importer offers the new tags.

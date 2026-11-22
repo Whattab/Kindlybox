@@ -14,12 +14,27 @@ export const OCCASIONS = [
   "valentine's day", "promotion/retirement", "house warming", "mother's day", "father's day",
   "holidays", "thank you", "sympathy", "just because",
   "get well soon", "engagement", "bridal shower", "new baby", "congratulations", "hostess gift", "galentine's day", "farewell", "bachelor/bachelorette party",
+  // 2026-11-22: the "Congratulations & achievements" quiz milestones (owner request).
+  "new job", "promotion", "achievement",
 ] as const;
+
+// A quiz occasion also finds gifts tagged with these broader occasions, so the
+// new milestones aren't empty while their own catalogue fills up (e.g. a
+// "new job" quiz still shows gifts tagged plain "congratulations").
+const OCCASION_ALSO: Record<string, string[]> = {
+  "new job": ["congratulations"],
+  promotion: ["congratulations", "new job"],
+  achievement: ["congratulations"],
+};
+/** Every catalogue occasion that counts as a match for this quiz occasion. */
+export const occasionMatches = (occasion: string): string[] =>
+  occasion ? [occasion, ...(OCCASION_ALSO[occasion] || [])] : [];
 
 // How a stored vocabulary value is SHOWN. The stored value never changes (so
 // existing tags keep working); only the label people read does.
 const DISPLAY: Record<string, string> = {
   holidays: "Christmas & holidays",
+  achievement: "other achievement",
 };
 export const vocabLabel = (value: string): string => DISPLAY[value] ?? value;
 

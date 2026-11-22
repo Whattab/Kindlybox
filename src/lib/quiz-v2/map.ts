@@ -7,8 +7,8 @@
 
 import type { QuizAnswers } from "../recommend";
 import {
-  AVOIDS, BUDGETS, DEPTH, EMPTY_STATE, GENDERS, LEVELS, MAX_SATURDAY, RELATIONSHIPS, SATURDAYS, pruneState,
-  type Budget, type GraphContext, type LifeStage, type Option, type OccasionV2, type Relationship, type Saturday, type V2State,
+  ALL_MILESTONE_IDS, AVOIDS, BUDGETS, DEPTH, EMPTY_STATE, GENDERS, LEVELS, MAX_SATURDAY, RELATIONSHIPS, SATURDAYS, pruneState,
+  type Budget, type GraphContext, type LifeStage, type Milestone, type Option, type OccasionV2, type Relationship, type Saturday, type V2State,
 } from "./graph";
 
 // ── untrusted JSON → V2State ──────────────────────────────────────────────
@@ -44,6 +44,7 @@ export function parseV2State(raw: unknown): V2State {
     gender: pick(r.gender, ids(GENDERS) as V2State["gender"][]),
     recipientName: str(r.recipientName, 80),
     occasion: pick(r.occasion, ALL_OCCASIONS),
+    milestone: pick(r.milestone, ALL_MILESTONE_IDS),
     saturday: list(r.saturday, ids(SATURDAYS), MAX_SATURDAY) as Saturday[],
     depth: list(r.depth, ALL_DEPTH, ALL_DEPTH.length),
     level: pick(r.level, ids(LEVELS) as V2State["level"][]),
@@ -80,6 +81,20 @@ const OCCASION_TO_CATALOGUE: Partial<Record<OccasionV2, string>> = {
 };
 /** The catalogue occasion value a quiz occasion searches for. */
 export const catalogueOccasion = (o: OccasionV2): string => OCCASION_TO_CATALOGUE[o] ?? o;
+
+// "Congratulations & achievements" → what they're celebrating → catalogue occasion.
+const MILESTONE_TO_CATALOGUE: Record<Milestone, string> = {
+  graduation: "graduation", "new job": "new job", promotion: "promotion", engagement: "engagement",
+  "new home": "house warming", wedding: "wedding", "new baby": "new baby", achievement: "achievement",
+};
+/** The catalogue occasion a milestone searches for. */
+export const milestoneOccasion = (m: Milestone): string => MILESTONE_TO_CATALOGUE[m];
+
+function occasionOf(s: V2State): string {
+  if (!s.occasion) return "";
+  if (s.occasion === "congratulations") return s.milestone ? milestoneOccasion(s.milestone) : "congratulations";
+  return catalogueOccasion(s.occasion);
+}
 
 // Life stages → recommender age groups. Children collapse to the existing kid
 // buckets; adult stages are their own (recommend.ts AGE_RANGES).
@@ -130,7 +145,7 @@ export function toQuizAnswers(state: V2State, ctx: GraphContext = {}): QuizAnswe
 
   return {
     recipient: recipientOf(s),
-    occasion: s.occasion ? catalogueOccasion(s.occasion) : "",
+    occasion: occasionOf(s),
     interests: interestsOf(s),
     budget: s.budget || "no-limit",
     ageGroup: s.lifeStage ? STAGE_TO_AGE[s.lifeStage] : "",
@@ -168,7 +183,8 @@ const OCCASION_IN: Record<string, OccasionV2> = {
   "thank you": "thank you", sympathy: "sympathy", "just because": "just because",
   "get well soon": "get well soon", "get well": "get well soon",
   engagement: "engagement", "bridal shower": "bridal shower",
-  congratulations: "congratulations", "new job": "congratulations",
+  congratulations: "congratulations", "new job": "congratulations", promotion: "congratulations",
+  achievement: "congratulations",
   "hostess gift": "hostess gift", hostess: "hostess gift",
   "galentine's day": "galentine's day", galentines: "galentine's day",
   farewell: "farewell", "going away": "farewell",
@@ -217,6 +233,7 @@ export function prefillFromParams(params: Params): V2State {
 
   const occ = one(params, "occasion");
   if (OCCASION_IN[occ]) s.occasion = OCCASION_IN[occ];
+  if (s.occasion === "congratulations" && (ALL_MILESTONE_IDS as string[]).includes(occ)) s.milestone = occ as Milestone;
 
   const budget = one(params, "budget") as Budget;
   if (BUDGETS_IN.includes(budget)) s.budget = budget;

@@ -16,6 +16,9 @@ export type OccasionV2 =
   // ("new baby" above is the BABY SHOWER button; "newborn" is gifts after the birth.)
   | "get well soon" | "engagement" | "bridal shower" | "newborn" | "congratulations" | "hostess gift"
   | "galentine's day" | "farewell" | "bachelor party";
+// What a "Congratulations & achievements" quiz is celebrating (2026-11-22).
+export type Milestone =
+  | "graduation" | "new job" | "promotion" | "engagement" | "new home" | "wedding" | "new baby" | "achievement";
 export type Saturday =
   | "outdoors" | "kitchen" | "relaxing" | "gadgets" | "making" | "active" | "reading" | "hosting" | "traveling" | "pets";
 export type Level = "beginner" | "enthusiast" | "expert";
@@ -28,6 +31,7 @@ export interface V2State {
   gender: GenderChoice | "";
   recipientName: string;
   occasion: OccasionV2 | "";
+  milestone: Milestone | ""; // only with occasion "congratulations"
   saturday: Saturday[];  // up to 2
   depth: string[];       // depth option ids (= taxonomy interest labels)
   level: Level | "";
@@ -38,7 +42,7 @@ export interface V2State {
 }
 
 export const EMPTY_STATE: V2State = {
-  relationship: "", lifeStage: "", gender: "", recipientName: "", occasion: "",
+  relationship: "", lifeStage: "", gender: "", recipientName: "", occasion: "", milestone: "",
   saturday: [], depth: [], level: "", feel: "", budget: "", avoids: [], freeText: "",
 };
 
@@ -46,7 +50,7 @@ export const EMPTY_STATE: V2State = {
 export interface GraphContext {
   /** Depth options with enough approved products (10+). Undefined = all available. */
   depthAvailable?: ReadonlySet<string>;
-  /** Gated occasions with enough gifts (MIN_OCCASION_GIFTS+). Undefined = all available. */
+  /** Gated occasions AND gated milestones with enough gifts (MIN_OCCASION_GIFTS+). Undefined = all available. */
   occasionsAvailable?: ReadonlySet<string>;
 }
 
@@ -104,6 +108,8 @@ export const genderShown = (s: V2State) => !!s.relationship && s.relationship !=
 const BASE_OCCASIONS: Option<OccasionV2>[] = [
   { id: "birthday", label: "Birthday" },
   { id: "holidays", label: "Christmas & holidays" },
+  // Always offered: it opens a "What are they celebrating?" follow-up (MILESTONES).
+  { id: "congratulations", label: "Congratulations & achievements" },
   { id: "thank you", label: "Thank you" },
   { id: "housewarming", label: "Housewarming" },
   { id: "retirement", label: "Retirement" },
@@ -122,7 +128,6 @@ const adult: Rule = (s) => !KID_STAGES.includes(s.lifeStage as LifeStage);
 const peer: Rule = (s) => ["friend", "sibling", "coworker", "someone else"].includes(s.relationship) || (s.relationship === "child" && adult(s));
 export const GATED_OCCASIONS: { option: Option<OccasionV2>; show: Rule }[] = [
   { option: { id: "get well soon", label: "Get well soon" }, show: () => true },
-  { option: { id: "congratulations", label: "Congratulations / new job" }, show: () => true },
   { option: { id: "newborn", label: "New baby" }, show: adult },
   { option: { id: "engagement", label: "Engagement" }, show: (s) => adult(s) && (peer(s) || s.relationship === "partner") },
   { option: { id: "bridal shower", label: "Bridal shower" }, show: (s) => adult(s) && peer(s) },
@@ -150,6 +155,35 @@ export function occasionOptions(s: V2State, ctx: GraphContext = {}): Option<Occa
     .map((g) => g.option);
   // "Just because" stays last.
   return [...base.slice(0, 1), ...out, ...base.slice(1, -1), ...gated, ...base.slice(-1)];
+}
+
+// ── S2b — "What are they celebrating?" (after Congratulations & achievements) ──
+// Some overlap with the main occasion buttons on purpose (owner, 2026-11-22):
+// a shopper thinking "congratulations on the new house" finds it either way.
+const YOUNG: LifeStage[] = ["baby", "toddler", "kid", "tween"];
+const notYoung: Rule = (s) => !YOUNG.includes(s.lifeStage as LifeStage);
+const notTiny: Rule = (s) => s.lifeStage !== "baby" && s.lifeStage !== "toddler";
+export const MILESTONES: { option: Option<Milestone>; show: Rule }[] = [
+  { option: { id: "graduation", label: "Graduation" }, show: notTiny },
+  { option: { id: "new job", label: "New job" }, show: notYoung },
+  { option: { id: "promotion", label: "Promotion" }, show: notYoung },
+  { option: { id: "engagement", label: "Engagement" }, show: adult },
+  { option: { id: "wedding", label: "Wedding" }, show: adult },
+  { option: { id: "new home", label: "New home" }, show: adult },
+  { option: { id: "new baby", label: "New baby" }, show: adult },
+  { option: { id: "achievement", label: "Another achievement" }, show: () => true },
+];
+/** Milestones offered only once they have enough gifts (counted with the gated occasions). */
+export const GATED_MILESTONE_IDS: Milestone[] = ["new job", "promotion", "engagement", "achievement"];
+export const ALL_MILESTONE_IDS: Milestone[] = MILESTONES.map((m) => m.option.id);
+export const milestoneShown = (s: V2State) => s.occasion === "congratulations";
+
+export function milestoneOptions(s: V2State, ctx: GraphContext = {}): Option<Milestone>[] {
+  if (!milestoneShown(s)) return [];
+  return MILESTONES
+    .filter((m) => m.show(s))
+    .filter((m) => !GATED_MILESTONE_IDS.includes(m.option.id) || !ctx.occasionsAvailable || ctx.occasionsAvailable.has(m.option.id))
+    .map((m) => m.option);
 }
 
 /** Sympathy skips the hobby questions (S3–S4) and never offers "fun". */
@@ -276,7 +310,8 @@ export const SCREENS: Screen[] = [
     id: "occasion",
     title: () => "What's the occasion?",
     show: () => true,
-    valid: (s, ctx) => has(occasionOptions(s, ctx), s.occasion),
+    valid: (s, ctx) => has(occasionOptions(s, ctx), s.occasion) &&
+      (!milestoneShown(s) || has(milestoneOptions(s, ctx), s.milestone)),
   },
   {
     id: "saturday",
@@ -324,6 +359,7 @@ export function pruneState(s: V2State, ctx: GraphContext = {}): V2State {
   if (out.lifeStage && !has(lifeStageOptions(out), out.lifeStage)) out.lifeStage = "";
   if (!genderShown(out)) out.gender = "";
   if (out.occasion && !has(occasionOptions(out, ctx), out.occasion)) out.occasion = "";
+  if (out.milestone && !has(milestoneOptions(out, ctx), out.milestone)) out.milestone = "";
   if (isSympathy(out)) {
     out.saturday = [];
     out.depth = [];
