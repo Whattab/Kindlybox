@@ -111,6 +111,7 @@ async function aiInterpret(text: string, vocab: Vocab): Promise<Interpretation> 
     `ALLOWED AVOID FLAGS: ${vocab.avoidLabels.join(", ")}`,
     "",
     "Pick the few most relevant (0-4 interests). Include sub-interests when clear (e.g. espresso → coffee). If nothing fits, use empty arrays.",
+    "Stay with what the note says. Words like \"tools\", \"gear\", \"kit\" or \"equipment\" belong to the hobby they are about (gardening tools → gardening, garden tools), NOT \"tech & gadgets\". Only use \"tech & gadgets\" when the note mentions electronics, devices or gadgets.",
     'Return ONLY JSON: {"interests": [], "avoid_flags": []}. No prose, no code fences.',
   ].join("\n");
 
@@ -209,9 +210,25 @@ export async function interpretFreeText(text: string, db: SupabaseClient): Promi
   const det = deterministicTags(t, vocab);
   let ai: Interpretation = { interests: [], avoid_flags: [] };
   try {
-    ai = await aiInterpret(t, vocab);
+    ai = groundAiInterests(t, await aiInterpret(t, vocab));
   } catch (e) {
     console.error("[ai-tags] Gemini interpret failed (deterministic only):", (e as any)?.message || e);
   }
   return finalize([det, ai], vocab);
+}
+
+// Broad interests the AI over-applies, kept only when the note itself mentions
+// them. Owner test 2026-11-18: "new tools that make his gardening much easier"
+// came back as gardening + garden tools + TECH & GADGETS, and the results were
+// two Bluetooth speakers and a neck fan instead of garden tools.
+const GROUNDING_WORDS: Record<string, RegExp> = {
+  "tech & gadgets": /\b(tech|techie|gadgets?|electronics?|electronic|devices?|phones?|smartphone|iphone|android|computers?|laptops?|tablets?|ipad|pc|gaming|gamer|smart ?home|smart ?watch|wireless|bluetooth|headphones?|earbuds|speakers?|cameras?|drones?|chargers?|apps?|kindle|coding|programming|robots?|vr)\b/i,
+};
+
+/** Drop AI-proposed interests from GROUNDING_WORDS that the note never mentions. Pure. */
+export function groundAiInterests(note: string, ai: Interpretation): Interpretation {
+  return {
+    ...ai,
+    interests: ai.interests.filter((l) => !GROUNDING_WORDS[l] || GROUNDING_WORDS[l].test(note)),
+  };
 }

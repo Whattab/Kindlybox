@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { deterministicTags, finalize, finalizeItemTags, pickPrimaryInterest, type Vocab } from "./ai-tags";
+import { deterministicTags, finalize, groundAiInterests, finalizeItemTags, pickPrimaryInterest, type Vocab } from "./ai-tags";
 import { withinBudget } from "./recommend";
 
 const vocab: Vocab = {
@@ -32,6 +32,18 @@ describe("finalize (free-text validation)", () => {
     const out = finalize([{ interests: ["coffee", "coffee", "wizardry"], avoid_flags: ["made up"] }], vocab);
     expect(out.interests).toEqual(["coffee"]);
     expect(out.avoid_flags).toEqual([]);
+  });
+});
+
+describe("groundAiInterests (no tech from hobby tools)", () => {
+  it("drops an AI tech & gadgets tag the note never mentions", () => {
+    const ai = { interests: ["gardening", "garden tools", "tech & gadgets"], avoid_flags: [] };
+    expect(groundAiInterests("Mark like to have new tools that make his gardening much easier", ai).interests).toEqual(["gardening", "garden tools"]);
+  });
+  it("keeps tech & gadgets when the note is about tech", () => {
+    const ai = { interests: ["tech & gadgets"], avoid_flags: [] };
+    expect(groundAiInterests("he loves gadgets and his new iPhone", ai).interests).toEqual(["tech & gadgets"]);
+    expect(groundAiInterests("always buying Bluetooth speakers", ai).interests).toEqual(["tech & gadgets"]);
   });
 });
 
