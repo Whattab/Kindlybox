@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  EMPTY_STATE, GATED_OCCASION_IDS, depthOptions, feelOptions, genderShown, levelShown, lifeStageOptions, occasionOptions,
+  EMPTY_STATE, GATED_OCCASION_IDS, depthOptions, feelOptions, genderShown, levelShown, lifeStageOptions, milestoneOptions, occasionOptions,
   pruneState, visibleScreens, SCREENS, type V2State,
 } from "./graph";
 
@@ -118,5 +118,29 @@ describe("newer occasions (2026-10-27)", () => {
     expect(opts.find((o) => o.id === "holidays")?.label).toBe("Christmas & holidays");
     expect(opts.find((o) => o.id === "new baby")?.label).toBe("Baby shower");
     expect(opts.find((o) => o.id === "newborn")?.label).toBe("New baby");
+  });
+});
+
+describe("S2b — Congratulations & achievements", () => {
+  const ctx = (avail: string[]) => ({ occasionsAvailable: new Set(avail) });
+  it("is always offered, alongside the existing occasions", () => {
+    const opts = ids(occasionOptions(st({ relationship: "friend" }), ctx([])));
+    expect(opts).toContain("congratulations");
+    expect(opts).toEqual(expect.arrayContaining(["wedding", "housewarming", "retirement", "new baby"]));
+  });
+  it("asks what they're celebrating, and needs an answer", () => {
+    const s = st({ relationship: "friend", occasion: "congratulations" });
+    expect(ids(milestoneOptions(s))).toEqual(["graduation", "new job", "promotion", "engagement", "wedding", "new home", "new baby", "achievement"]);
+    expect(valid("occasion", s)).toBe(false);
+    expect(valid("occasion", { ...s, milestone: "new job" })).toBe(true);
+    expect(milestoneOptions(st({ relationship: "friend", occasion: "birthday" }))).toEqual([]);
+  });
+  it("hides thin milestones until stocked, and adult ones for kids", () => {
+    const s = st({ relationship: "friend", occasion: "congratulations" });
+    expect(ids(milestoneOptions(s, ctx(["new job"])))).toEqual(["graduation", "new job", "wedding", "new home", "new baby"]);
+    expect(ids(milestoneOptions(st({ relationship: "child", lifeStage: "kid", occasion: "congratulations" })))).toEqual(["graduation", "achievement"]);
+  });
+  it("clears the milestone when the occasion changes", () => {
+    expect(pruneState(st({ relationship: "friend", occasion: "birthday", milestone: "new job" })).milestone).toBe("");
   });
 });

@@ -28,7 +28,8 @@
 //   promotion/retirement · house warming · mother's day · father's day · holidays
 //   thank you · sympathy · just because · get well soon · engagement · bridal shower
 //   new baby · congratulations · hostess gift · galentine's day · farewell
-//   bachelor/bachelorette party   ("holidays" is shown as "Christmas & holidays")
+//   bachelor/bachelorette party · new job · promotion · achievement
+//   ("holidays" is shown as "Christmas & holidays")
 //
 // INTERESTS: any interest label (e.g. fashion & accessories, jewelry, pets,
 //   home & kitchen, gaming, …). Omit `interests` to block by occasion only.

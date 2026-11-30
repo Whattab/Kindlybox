@@ -108,3 +108,18 @@ describe("newer occasions map to catalogue values", () => {
     expect(parseV2State({ relationship: "friend", lifeStage: "20s", occasion: "hostess gift" }).occasion).toBe("hostess gift");
   });
 });
+
+describe("Congratulations & achievements → catalogue occasion", () => {
+  it("searches the milestone's own occasion", () => {
+    const c = (milestone: V2State["milestone"]) => toQuizAnswers(st({ relationship: "friend", occasion: "congratulations", milestone })).occasion;
+    expect(c("new job")).toBe("new job");
+    expect(c("new home")).toBe("house warming");
+    expect(c("achievement")).toBe("achievement");
+    expect(c("")).toBe("congratulations");
+  });
+  it("keeps the milestone from the browser, and prefills it from a link", () => {
+    expect(parseV2State({ relationship: "friend", occasion: "congratulations", milestone: "promotion" }).milestone).toBe("promotion");
+    expect(parseV2State({ relationship: "friend", occasion: "birthday", milestone: "promotion" }).milestone).toBe("");
+    expect(prefillFromParams({ occasion: "new job" })).toMatchObject({ occasion: "congratulations", milestone: "new job" });
+  });
+});

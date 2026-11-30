@@ -15,6 +15,7 @@ import { config } from "dotenv";
 import { createClient } from "@supabase/supabase-js";
 import { cheaperBudget, getRecommendations, styleOf, variantKey, type Gift, type QuizAnswers, type Refinement } from "../src/lib/recommend";
 import { isBlockedTitle } from "../src/lib/affiliate/blocklist";
+import { occasionMatches } from "../src/lib/gift-vocab";
 import { isMerchantExcluded } from "../src/lib/affiliate/merchant-exclusions";
 import { ALL_DEPTH_IDS, EMPTY_STATE, MIN_DEPTH_PRODUCTS, type V2State } from "../src/lib/quiz-v2/graph";
 import { toQuizAnswers } from "../src/lib/quiz-v2/map";
@@ -55,6 +56,13 @@ const SCENARIOS: Scenario[] = [
   { name: "get-well-friend", answers: toQuizAnswers(v2({ relationship: "friend", gender: "her", lifeStage: "30s-40s", occasion: "get well soon", feel: "treat", budget: "50-100" })) },
   // Owner live test (2026-11-18): gardening partner; interpreted free-text tags blended in like the live site.
   { name: "owner-mark-gardener", answers: withInterpreted(toQuizAnswers(v2({ relationship: "partner", gender: "him", lifeStage: "30s-40s", recipientName: "Mark", occasion: "birthday", saturday: ["outdoors"], level: "enthusiast", feel: "practical", budget: "no-limit", freeText: "Mark like to have new tools that make his gardening much easier" })), ["gardening", "garden tools"]) },
+  // "Congratulations & achievements" milestones (2026-11-22).
+  { name: "congrats-grad-niece", answers: toQuizAnswers(v2({ relationship: "someone else", gender: "her", lifeStage: "20s", occasion: "congratulations", milestone: "graduation", saturday: ["reading"], feel: "sentimental", budget: "25-50" })) },
+  { name: "congrats-newjob-friend", answers: toQuizAnswers(v2({ relationship: "friend", gender: "him", lifeStage: "30s-40s", occasion: "congratulations", milestone: "new job", saturday: ["gadgets"], feel: "practical", budget: "25-50" })) },
+  { name: "congrats-promotion-coworker", answers: toQuizAnswers(v2({ relationship: "coworker", occasion: "congratulations", milestone: "promotion", saturday: ["kitchen"], feel: "treat", budget: "50-100" })) },
+  { name: "congrats-engagement-sister", answers: toQuizAnswers(v2({ relationship: "sibling", gender: "her", lifeStage: "30s-40s", occasion: "congratulations", milestone: "engagement", saturday: ["hosting"], feel: "sentimental", budget: "50-100" })) },
+  { name: "congrats-newhome-friend", answers: toQuizAnswers(v2({ relationship: "friend", lifeStage: "30s-40s", occasion: "congratulations", milestone: "new home", saturday: ["kitchen"], feel: "practical", budget: "25-50" })) },
+  { name: "congrats-achievement-son", answers: toQuizAnswers(v2({ relationship: "child", gender: "him", lifeStage: "teen", occasion: "congratulations", milestone: "achievement", saturday: ["active"], feel: "fun", budget: "25-50" })) },
   { name: "congrats-sibling", answers: toQuizAnswers(v2({ relationship: "sibling", gender: "him", lifeStage: "20s", occasion: "congratulations", feel: "surprise", budget: "50-100" })) },
 ];
 
@@ -81,7 +89,7 @@ async function loadProductCandidates(answers: QuizAnswers, opts: { noShip?: bool
   const queries: any[] = [];
   if (interests.length) queries.push(base().overlaps("tags", interests).limit(600));
   if (answers.recipient) queries.push(base().contains("recipients", [answers.recipient]).limit(400));
-  if (answers.occasion) queries.push(base().contains("occasions", [answers.occasion]).limit(400));
+  if (answers.occasion) queries.push(base().overlaps("occasions", occasionMatches(answers.occasion)).limit(400));
   if (queries.length === 0) queries.push(base().limit(400));
   if (opts.noShip || answers.giftFeel === "experience") queries.push(base().or("title.ilike.%gift card%,title.ilike.%egift%,title.ilike.%e-gift%,title.ilike.%subscription%,title.ilike.%membership%").limit(400));
   const results = await Promise.all(queries);

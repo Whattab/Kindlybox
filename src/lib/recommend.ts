@@ -1,3 +1,5 @@
+import { occasionMatches } from "./gift-vocab";
+
 export interface QuizAnswers {
   recipient: string;
   occasion: string;
@@ -192,6 +194,8 @@ const SPECIFIC_OCCASIONS = new Set([
   "new baby", "get well soon", "engagement", "bridal shower", "hostess gift", "farewell", "bachelor/bachelorette party",
   // 2026-11-17: congratulations, once its catalogue reached the quiz's 5-gift bar.
   "congratulations",
+  // 2026-11-22: "Congratulations & achievements" milestones.
+  "new job", "promotion", "achievement",
 ]);
 /** Event occasions where the occasion itself defines the gift (a gift can be added without an interest). */
 export function isSpecificOccasion(occasion: string): boolean {
@@ -205,7 +209,7 @@ export function isSpecificOccasion(occasion: string): boolean {
 const EVENT_ONLY_OCCASIONS = new Set([
   "baby shower", "new baby", "wedding", "bridal shower", "engagement", "sympathy", "holidays",
   "valentine's day", "get well soon", "graduation", "bachelor/bachelorette party", "hostess gift",
-  "farewell", "congratulations", "galentine's day",
+  "farewell", "congratulations", "galentine's day", "new job", "promotion", "achievement",
 ].map(normKey));
 const EVENT_NAME_WORDS = /\b(christmas|xmas|valentine'?s?|baby shower|newborn|wedding|bridal|bride|groom|get well|sympathy|condolence|graduat\w*|class of|retirement|hanukkah|easter|halloween|thanksgiving)\b/i;
 export function fitsBirthday(gift: { name?: string; occasions?: string[] | null }): boolean {
@@ -641,7 +645,7 @@ export function getRecommendations(
 
     const occasionMatch = normKey(answers.occasion) === "birthday"
       ? fitsBirthday(gift)
-      : listIncludes(gift.occasions, answers.occasion);
+      : occasionMatches(answers.occasion).some((o) => listIncludes(gift.occasions, o));
     if (occasionMatch) {
       score += occW;
       reasons.push(`fits ${answers.occasion}`);

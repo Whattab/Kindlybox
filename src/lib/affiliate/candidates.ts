@@ -8,6 +8,7 @@
 
 import { createServiceClient } from "@/utils/supabase/admin";
 import type { Gift, QuizAnswers } from "@/lib/recommend";
+import { occasionMatches } from "@/lib/gift-vocab";
 import { isBlockedTitle } from "./blocklist";
 import { isMerchantExcluded, merchantsHiddenEverywhere } from "./merchant-exclusions";
 
@@ -95,7 +96,7 @@ export async function loadProductCandidates(
     const queries: any[] = [];
     if (interests.length) queries.push(base().overlaps("tags", interests).limit(600));
     if (answers.recipient) queries.push(base().contains("recipients", [answers.recipient]).limit(400));
-    if (answers.occasion) queries.push(base().contains("occasions", [answers.occasion]).limit(400));
+    if (answers.occasion) queries.push(base().overlaps("occasions", occasionMatches(answers.occasion)).limit(400));
     if (queries.length === 0) queries.push(base().limit(400));
     // Step 7 "Last-minute ideas" / "An experience instead": gift cards and
     // subscriptions rarely carry interest tags, so pull them in explicitly.

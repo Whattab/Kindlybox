@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import {
   AVOIDS, BUDGETS, EMPTY_STATE, GENDERS, LEVELS, MAX_SATURDAY, RELATIONSHIPS, SATURDAYS, SCREENS,
-  depthOptions, feelOptions, genderShown, levelShown, lifeStageOptions, lifeStageRequired, occasionOptions,
+  depthOptions, feelOptions, genderShown, levelShown, lifeStageOptions, lifeStageRequired, milestoneOptions, occasionOptions,
   pruneState, visibleScreens, type GraphContext, type Option, type ScreenId, type V2State,
 } from "@/lib/quiz-v2/graph";
 
@@ -115,6 +115,7 @@ export function QuizFlowV2({ initialState, depthAvailable, occasionsAvailable }:
   const [stepId, setStepId] = useState<StepId>("who");
   const topRef = useRef<HTMLDivElement>(null);
   const ageRef = useRef<HTMLDivElement>(null);
+  const milestoneRef = useRef<HTMLDivElement>(null);
   const [history, setHistory] = useState<StepId[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -188,6 +189,12 @@ export function QuizFlowV2({ initialState, depthAvailable, occasionsAvailable }:
     topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [currentId]);
 
+  // "Congratulations & achievements" reveals a required follow-up below the cards — show it.
+  const pickOccasion = (id: string) => {
+    update({ occasion: id as V2State["occasion"] });
+    if (id === "congratulations") setTimeout(() => milestoneRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
+  };
+
   // Picking "Child" reveals a required age question below the cards — show it.
   const pickRelationship = (id: string) => {
     update({ relationship: id as V2State["relationship"] });
@@ -238,8 +245,16 @@ export function QuizFlowV2({ initialState, depthAvailable, occasionsAvailable }:
           )}
 
           {currentId === "occasion" && (
-            <Cards options={occasionOptions(state, ctx)} value={state.occasion} icons={OCCASION_ICONS}
-              onPick={(id) => update({ occasion: id as V2State["occasion"] })} />
+            <>
+              <Cards options={occasionOptions(state, ctx)} value={state.occasion} icons={OCCASION_ICONS}
+                onPick={pickOccasion} />
+              {milestoneOptions(state, ctx).length > 0 && (
+                <div ref={milestoneRef}>
+                  <Chips label="What are they celebrating?" prominent
+                    options={milestoneOptions(state, ctx)} value={state.milestone} onPick={(id) => single("milestone", id)} />
+                </div>
+              )}
+            </>
           )}
 
           {currentId === "saturday" && (
