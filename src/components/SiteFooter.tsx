@@ -39,7 +39,8 @@ export function SiteFooter() {
         {/* Affiliate disclosure — visible on every page for FTC compliance. */}
         <p className="text-xs leading-relaxed text-gray-400 max-w-3xl mb-6">
           <span className="font-semibold text-gray-500">Affiliate Disclosure:</span> We may earn a
-          small commission when you purchase items through links on our site.
+          small commission when you purchase items through links on our site. As an Amazon Associate,
+          KindlyBox earns from qualifying purchases.
         </p>
 
         <div className="border-t border-gray-100 pt-8 flex flex-col md:flex-row items-center justify-between text-gray-400 text-sm">

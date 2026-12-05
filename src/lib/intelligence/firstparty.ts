@@ -13,6 +13,8 @@ export interface FirstPartyDemand {
   occasions: Record<string, number>;    // normalized 0..100, relative to top
   recipientPct: Record<string, number>; // raw % share (for "why now" evidence)
   occasionPct: Record<string, number>;
+  interests: Record<string, number>;   // quiz interests, normalized 0..100
+  interestPct: Record<string, number>; // % of quizzes that picked each interest
 }
 
 function tally(rows: { answers: any }[], key: string) {
@@ -24,9 +26,9 @@ function tally(rows: { answers: any }[], key: string) {
   return counts;
 }
 
-function normalize(counts: Record<string, number>) {
+function normalize(counts: Record<string, number>, totalOverride?: number) {
   const top = Math.max(1, ...Object.values(counts));
-  const total = Object.values(counts).reduce((a, b) => a + b, 0) || 1;
+  const total = totalOverride || Object.values(counts).reduce((a, b) => a + b, 0) || 1;
   const scored: Record<string, number> = {};
   const pct: Record<string, number> = {};
   for (const [k, n] of Object.entries(counts)) {
@@ -47,6 +49,15 @@ export async function getFirstPartyDemand(windowDays = 90): Promise<FirstPartyDe
   const rows = data ?? [];
   const rec = normalize(tally(rows, "recipient"));
   const occ = normalize(tally(rows, "occasion"));
+  // Interests are multi-select, so their % is of quizzes, not of picks.
+  const intCounts: Record<string, number> = {};
+  for (const r of rows) {
+    const list = Array.isArray(r.answers?.interests) ? r.answers.interests : [];
+    for (const v of new Set(list.map((x: unknown) => String(x).trim().toLowerCase()).filter(Boolean)) as Set<string>) {
+      intCounts[v] = (intCounts[v] || 0) + 1;
+    }
+  }
+  const ints = normalize(intCounts, rows.length);
   return {
     total: rows.length,
     windowDays,
@@ -54,5 +65,7 @@ export async function getFirstPartyDemand(windowDays = 90): Promise<FirstPartyDe
     occasions: occ.scored,
     recipientPct: rec.pct,
     occasionPct: occ.pct,
+    interests: ints.scored,
+    interestPct: ints.pct,
   };
 }

@@ -267,7 +267,7 @@ export default async function GroupPage({
 
         <p className="text-center text-xs text-gray-400">
           KindlyBox doesn&apos;t collect or hold any money. Payments go straight to the organiser.
-          KindlyBox may earn a commission from purchases made through links on this page, at no extra cost to you.
+          KindlyBox may earn a commission from purchases made through links on this page, at no extra cost to you. As an Amazon Associate, KindlyBox earns from qualifying purchases.
         </p>
       </div>
     </main>

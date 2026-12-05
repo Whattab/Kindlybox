@@ -265,7 +265,7 @@ export default async function ResultsPage({
             the blog has genuine, varied content. */}
 
         <p className="text-center text-xs text-gray-400 mt-12 max-w-2xl mx-auto">
-          KindlyBox may earn a commission from purchases made through links on this page, at no extra cost to you.
+          KindlyBox may earn a commission from purchases made through links on this page, at no extra cost to you. As an Amazon Associate, KindlyBox earns from qualifying purchases.
         </p>
       </div>
     </main>
