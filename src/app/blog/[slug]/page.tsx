@@ -252,7 +252,7 @@ export default async function ArticlePage({
             <p className="not-prose mb-8 rounded-xl border border-[#E7DDCA] bg-[#F8F3E5] px-4 py-3 text-sm leading-relaxed text-gray-600">
               <strong className="text-gray-700">Affiliate disclosure:</strong> Some links in this guide
               are affiliate links. If you buy through them, KindlyBox may earn a small commission — at no
-              extra cost to you.
+              extra cost to you. As an Amazon Associate, KindlyBox earns from qualifying purchases.
             </p>
           )}
 

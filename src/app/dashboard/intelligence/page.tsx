@@ -7,6 +7,11 @@ import { StatusButtons } from "./StatusButtons";
 import { WriteArticleButton } from "./WriteArticleButton";
 
 export const dynamic = "force-dynamic";
+// The "Run engine now" action runs here: ~220 topics, Google checks and the
+// full product catalogue need more than the default time limit.
+export const maxDuration = 300;
+
+const SHOW_FIRST = 25;
 
 const FACTOR_ORDER = [
   { key: "search", label: "Search demand" },
@@ -53,7 +58,13 @@ export default async function IntelligencePage() {
   const articleByOpp = new Map(
     (articles ?? []).filter((a) => a.opportunity_id).map((a) => [a.opportunity_id as string, a]),
   );
-  const activeSources = (sources ?? []).filter((s) => s.active);
+  // Topics that already have an article (or are being written) move to their
+  // own section so the top of the page is always "what to write next".
+  const isCovered = (o: { id: string; status: string }) =>
+    articleByOpp.has(o.id) || ["WRITING", "REVIEW", "PUBLISHED"].includes(o.status);
+  const toWrite = list.filter((o) => !isCovered(o));
+  const covered = list.filter(isCovered);
+  const activeSources =(sources ?? []).filter((s) => s.active);
   const lastChecked = (sources ?? []).map((s) => s.last_checked).filter(Boolean).sort().pop();
 
   return (
@@ -98,8 +109,41 @@ export default async function IntelligencePage() {
           <p className="text-gray-400 text-sm">Click <span className="font-semibold">Run engine now</span> to scan sources and score your first batch.</p>
         </div>
       ) : (
-        <div className="space-y-4">
-          {list.map((o, i) => {
+        <div className="space-y-8">
+          <section className="space-y-4">
+            <h2 className="text-sm font-bold uppercase tracking-wide text-gray-500">Ready to write · {toWrite.length}</h2>
+            {toWrite.slice(0, SHOW_FIRST).map((o, i) => renderCard(o, i + 1))}
+            {toWrite.length > SHOW_FIRST && (
+              <details className="group">
+                <summary className="cursor-pointer select-none text-sm font-semibold text-accent py-2">
+                  Show {toWrite.length - SHOW_FIRST} more ideas
+                </summary>
+                <div className="space-y-4 mt-3">
+                  {toWrite.slice(SHOW_FIRST).map((o, i) => renderCard(o, SHOW_FIRST + i + 1))}
+                </div>
+              </details>
+            )}
+          </section>
+          {covered.length > 0 && (
+            <details className="group">
+              <summary className="cursor-pointer select-none text-sm font-bold uppercase tracking-wide text-gray-500 py-2">
+                Already covered · {covered.length}
+              </summary>
+              <div className="space-y-4 mt-3">{covered.map((o) => renderCard(o, null))}</div>
+            </details>
+          )}
+        </div>
+      )}
+
+      {/* Provenance legend */}
+      <div className="mt-6 flex items-center gap-5 text-xs text-gray-400">
+        <span className="inline-flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> Measured from real data</span>
+        <span className="inline-flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full border border-amber-500" /> AI-estimated</span>
+      </div>
+    </div>
+  );
+
+  function renderCard(o: any, rank: number | null) {
             const factors = (o.score_breakdown?.factors ?? {}) as Record<string, { score: number; provenance?: string }>;
             const products = (o.recommended_products ?? []) as { gift_id: string; name: string; affiliate_url: string | null }[];
             return (
@@ -107,7 +151,7 @@ export default async function IntelligencePage() {
                 <div className="flex items-start gap-4">
                   {/* Rank + score */}
                   <div className="flex flex-col items-center flex-shrink-0 w-14">
-                    <span className="text-xs text-gray-400 font-medium mb-1">#{i + 1}</span>
+                    {rank != null && <span className="text-xs text-gray-400 font-medium mb-1">#{rank}</span>}
                     <div className={`w-14 h-14 rounded-2xl border flex flex-col items-center justify-center font-bold ${scoreColor(o.overall_score)}`}>
                       <span className="text-xl leading-none">{o.overall_score}</span>
                       <span className="text-[9px] font-medium opacity-70">/100</span>
@@ -120,8 +164,8 @@ export default async function IntelligencePage() {
                       <div className="min-w-0">
                         <h3 className="font-serif text-lg font-bold text-primary leading-snug">{o.suggested_title || o.topic}</h3>
                         <p className="text-xs text-gray-400 mt-0.5">
-                          {o.category ? null : null}
                           <span className="capitalize">{o.content_type?.replace(/_/g, " ")}</span>
+                          {o.score_breakdown?.guide_section ? <> · {o.score_breakdown.guide_section}</> : null}
                           {o.primary_keyword ? <> · keyword: <span className="font-medium text-gray-500">{o.primary_keyword}</span></> : null}
                         </p>
                       </div>
@@ -196,15 +240,5 @@ export default async function IntelligencePage() {
                 </div>
               </div>
             );
-          })}
-        </div>
-      )}
-
-      {/* Provenance legend */}
-      <div className="mt-6 flex items-center gap-5 text-xs text-gray-400">
-        <span className="inline-flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> Measured from real data</span>
-        <span className="inline-flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full border border-amber-500" /> AI-estimated</span>
-      </div>
-    </div>
-  );
+  }
 }

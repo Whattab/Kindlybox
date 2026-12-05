@@ -26,7 +26,7 @@ export async function enrichTitles(
     const model = genAI.getGenerativeModel({
       model: GEMINI_MODEL,
       generationConfig: {
-        maxOutputTokens: 900,
+        maxOutputTokens: Math.min(8000, 400 + topics.length * 110),
         temperature: 0.6,
         responseMimeType: "application/json",
         // @ts-expect-error thinkingConfig is valid at runtime; keeps output from being eaten by thinking tokens.
@@ -36,7 +36,7 @@ export async function enrichTitles(
 
     const list = topics.map((t, i) => `${i + 1}. topic: "${t.topic}" (keyword: "${t.primary_keyword}")`).join("\n");
     const prompt = `You are an SEO editor for KindlyBox, a gift-recommendation site.
-For each gift-article topic below, return a compelling, click-worthy but honest blog title (<= 65 chars), a content_type (one of: gift_guide, listicle, how_to, comparison), and 3 short secondary keywords.
+For each gift-article topic below, return a compelling, click-worthy but honest blog title (<= 65 chars). If the topic starts with "Gifts for", keep that exact phrase at the start of the title (it is the SEO keyword), e.g. "Gifts for Fishing Lovers: 20 Ideas for Every Angler". Also return a content_type (one of: gift_guide, listicle, how_to, comparison), and 3 short secondary keywords.
 
 Topics:
 ${list}
