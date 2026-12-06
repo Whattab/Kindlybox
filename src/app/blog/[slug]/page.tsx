@@ -99,6 +99,8 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   };
 }
 
+const SITE = (process.env.NEXT_PUBLIC_APP_URL || "https://kindlybox.com").replace(/\/$/, "");
+
 const priceLabel = (p: ProductBlock) => {
   if (p.price_min == null && p.price_max == null) return null;
   if (p.price_min != null && p.price_max != null && p.price_min !== p.price_max) return `$${p.price_min} – $${p.price_max}`;
@@ -185,8 +187,10 @@ export default async function ArticlePage({
       image: article.hero_image_url || undefined,
       datePublished: article.published_at || undefined,
       dateModified: article.updated_at || article.published_at || undefined,
-      publisher: { "@type": "Organization", name: "KindlyBox" },
-      mainEntityOfPage: { "@type": "WebPage", "@id": `/blog/${article.slug}` },
+      author: { "@type": "Organization", name: "KindlyBox Editorial Team", url: `${SITE}/about` },
+      publisher: { "@type": "Organization", name: "KindlyBox", url: SITE },
+      url: `${SITE}/blog/${article.slug}`,
+      mainEntityOfPage: { "@type": "WebPage", "@id": `${SITE}/blog/${article.slug}` },
     },
   ];
 

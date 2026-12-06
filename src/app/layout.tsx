@@ -26,7 +26,13 @@ const caveat = Caveat({
   variable: "--font-caveat",
 });
 
+// Full site address, so canonical and share links (og:url) are absolute
+// "https://kindlybox.com/..." — never relative, never www or vercel.app.
+const SITE_URL = (process.env.NEXT_PUBLIC_APP_URL || "https://kindlybox.com").replace(/\/$/, "");
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  openGraph: { siteName: "KindlyBox", type: "website" },
   title: "KindlyBox | The Perfect Gift Finder",
   description: "Find the perfect gift for any occasion with KindlyBox. Take our short quiz and get tailored gift recommendations instantly.",
 };
