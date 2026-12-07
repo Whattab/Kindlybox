@@ -7,6 +7,7 @@ import { ArrowLeft, ExternalLink, Sparkles, Info, ListTree, Link2 } from "lucide
 import { saveArticle, saveOutline } from "../actions";
 import { ArticleActions } from "./ArticleActions";
 import { ProductPicker } from "./ProductPicker";
+import { HeroImageField } from "./HeroImageField";
 import type { ProductBlock, Outline } from "@/lib/intelligence/writer";
 
 export const dynamic = "force-dynamic";
@@ -125,17 +126,18 @@ export default async function ArticleEditorPage({ params }: { params: { id: stri
             </>
           ) : (
             <>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                <div>
-                  <label className={label} htmlFor="slug">URL slug</label>
-                  <input id="slug" name="slug" defaultValue={article.slug} className={field} />
-                  <p className="text-xs text-gray-400 mt-1">/blog/{article.slug}</p>
-                </div>
-                <div>
-                  <label className={label} htmlFor="hero_image_url">Hero image URL</label>
-                  <input id="hero_image_url" name="hero_image_url" defaultValue={article.hero_image_url ?? ""} className={field} placeholder="https://…" />
-                </div>
+              <div>
+                <label className={label} htmlFor="slug">URL slug</label>
+                <input id="slug" name="slug" defaultValue={article.slug} className={field} />
+                <p className="text-xs text-gray-400 mt-1">/blog/{article.slug}</p>
               </div>
+
+              <HeroImageField
+                articleId={article.id}
+                initialUrl={article.hero_image_url ?? ""}
+                inputClassName={field}
+                labelClassName={label}
+              />
 
               <div>
                 <label className={label} htmlFor="meta_description">Meta description (Google snippet)</label>
