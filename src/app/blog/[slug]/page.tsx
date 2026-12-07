@@ -88,16 +88,21 @@ export async function generateMetadata({ params }: { params: { slug: string } })
       title: article.title,
       description,
       url: `/blog/${article.slug}`,
-      images: article.hero_image_url ? [article.hero_image_url] : undefined,
+      // An article's own picture when it has one, else the KindlyBox share image.
+      images: [article.hero_image_url || DEFAULT_SHARE_IMAGE],
       publishedTime: article.published_at ?? undefined,
     },
     twitter: {
-      card: article.hero_image_url ? "summary_large_image" : "summary",
+      card: "summary_large_image",
+      images: [article.hero_image_url || DEFAULT_SHARE_IMAGE],
       title: article.title,
       description,
     },
   };
 }
+
+const SITE = (process.env.NEXT_PUBLIC_APP_URL || "https://kindlybox.com").replace(/\/$/, "");
+const DEFAULT_SHARE_IMAGE = "/og-default.jpg";
 
 const priceLabel = (p: ProductBlock) => {
   if (p.price_min == null && p.price_max == null) return null;
@@ -182,11 +187,18 @@ export default async function ArticlePage({
       "@type": "Article",
       headline: article.title,
       description: article.meta_description || article.excerpt || undefined,
-      image: article.hero_image_url || undefined,
+      image: article.hero_image_url || `${SITE}${DEFAULT_SHARE_IMAGE}`,
       datePublished: article.published_at || undefined,
       dateModified: article.updated_at || article.published_at || undefined,
-      publisher: { "@type": "Organization", name: "KindlyBox" },
-      mainEntityOfPage: { "@type": "WebPage", "@id": `/blog/${article.slug}` },
+      author: { "@type": "Organization", name: "KindlyBox Editorial Team", url: `${SITE}/about` },
+      publisher: {
+        "@type": "Organization",
+        name: "KindlyBox",
+        url: SITE,
+        logo: { "@type": "ImageObject", url: `${SITE}/logo.png`, width: 300, height: 300 },
+      },
+      url: `${SITE}/blog/${article.slug}`,
+      mainEntityOfPage: { "@type": "WebPage", "@id": `${SITE}/blog/${article.slug}` },
     },
   ];
 

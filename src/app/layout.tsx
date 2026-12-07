@@ -26,7 +26,19 @@ const caveat = Caveat({
   variable: "--font-caveat",
 });
 
+// Full site address, so canonical and share links (og:url) are absolute
+// "https://kindlybox.com/..." — never relative, never www or vercel.app.
+const SITE_URL = (process.env.NEXT_PUBLIC_APP_URL || "https://kindlybox.com").replace(/\/$/, "");
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  // Default share preview (Facebook, Pinterest, iMessage…): the full logo on cream.
+  openGraph: {
+    siteName: "KindlyBox",
+    type: "website",
+    images: [{ url: "/og-default.jpg", width: 1200, height: 630, alt: "KindlyBox" }],
+  },
+  twitter: { card: "summary_large_image", images: ["/og-default.jpg"] },
   title: "KindlyBox | The Perfect Gift Finder",
   description: "Find the perfect gift for any occasion with KindlyBox. Take our short quiz and get tailored gift recommendations instantly.",
 };
