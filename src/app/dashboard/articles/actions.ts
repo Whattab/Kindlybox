@@ -319,3 +319,53 @@ export async function deleteArticle(id: string) {
 
   refresh(article?.slug);
 }
+
+// ── Hero image upload ─────────────────────────────────────────────────────────
+// Images go to their own public Storage bucket. The browser uploads straight to
+// Storage with a one-time signed URL (same pattern as order assets), so big
+// files never pass through the server.
+const ARTICLE_IMAGE_BUCKET = "article-images";
+const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+
+async function ensureImageBucket(admin: ReturnType<typeof createServiceClient>) {
+  const { data } = await admin.storage.getBucket(ARTICLE_IMAGE_BUCKET);
+  if (data) return;
+  const { error } = await admin.storage.createBucket(ARTICLE_IMAGE_BUCKET, {
+    public: true,
+    fileSizeLimit: MAX_IMAGE_BYTES,
+    allowedMimeTypes: IMAGE_TYPES,
+  });
+  if (error && !/already exists/i.test(error.message)) throw new Error(error.message);
+}
+
+export async function createHeroUploadUrl(articleId: string, filename: string, contentType: string) {
+  await assertAdmin();
+  if (!IMAGE_TYPES.includes(contentType)) throw new Error("Please choose a JPG, PNG or WebP image.");
+  const admin = createServiceClient();
+  await ensureImageBucket(admin);
+  const { data: article } = await admin.from("articles").select("slug").eq("id", articleId).maybeSingle();
+  if (!article) throw new Error("Article not found");
+  const ext = (filename.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+  // Readable, SEO-friendly file name: the article slug + a timestamp.
+  const path = `${slugify(article.slug).slice(0, 80)}-${Date.now()}.${ext}`;
+  const { data, error } = await admin.storage.from(ARTICLE_IMAGE_BUCKET).createSignedUploadUrl(path);
+  if (error || !data) throw new Error(error?.message || "Could not start the upload");
+  return { bucket: ARTICLE_IMAGE_BUCKET, path: data.path, token: data.token };
+}
+
+// After the upload: save the image's public URL on the article straight away.
+export async function saveHeroImage(articleId: string, path: string): Promise<string> {
+  await assertAdmin();
+  const admin = createServiceClient();
+  const { data } = admin.storage.from(ARTICLE_IMAGE_BUCKET).getPublicUrl(path);
+  const { data: article, error } = await admin
+    .from("articles")
+    .update({ hero_image_url: data.publicUrl, updated_at: new Date().toISOString() })
+    .eq("id", articleId)
+    .select("slug")
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (article) refresh(article.slug);
+  return data.publicUrl;
+}
